@@ -2,33 +2,17 @@
 (() => {
   "use strict";
 
-  const cfg = window.APP_CONFIG || {};
-  const SUPABASE_URL = cfg.SUPABASE_URL;
-  const SUPABASE_KEY = cfg.SUPABASE_PUBLISHABLE_KEY;
-  const APK_BUCKET = cfg.BUCKET || "apks";
-  const IMAGE_BUCKET = "app-images";
-
-  if (!window.supabase || !SUPABASE_URL || !SUPABASE_KEY) {
-    console.error("Supabase configuration is missing.");
-    return;
-  }
-
-  const client = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_KEY
-  );
-
-  const $ = (id) => document.getElementById(id);
+  const API = "https://al3mri393-api.al3mri393.workers.dev";
+  const $ = id => document.getElementById(id);
 
   const grid = $("appsGrid");
   const count = $("appCount");
   const notice = $("notice");
 
   let apps = [];
+  let token = localStorage.getItem("al3mri_admin_token") || "";
   let editingApp = null;
   let galleryToDelete = [];
-
-  const ADMIN_EMAIL = "3191261d-a9be-4d52-8d27-9509ecb235b6";
 
   function message(text, error = false) {
     if (!notice) return;
@@ -44,7 +28,7 @@
   }
 
   function safeText(value) {
-    return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
       "&": "&amp;",
       "<": "&lt;",
       ">": "&gt;",
@@ -53,17 +37,45 @@
     })[char]);
   }
 
-  function publicUrl(bucket, path) {
+  function fileUrl(path) {
     if (!path) return "";
-    return client.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+    return String(path);
   }
 
-  function filePath(file) {
-    const clean = file.name
-      .normalize("NFKD")
-      .replace(/[^a-zA-Z0-9._-]/g, "-");
+  async function api(path, options = {}) {
+    const headers = new Headers(options.headers || {});
 
-    return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${clean}`;
+    if (token) {
+      headers.set("Authorization", "Bearer " + token);
+    }
+
+    const response = await fetch(API + path, {
+      ...options,
+      headers
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      if (response.status === 401 && path !== "/api/admin/login") {
+        token = "";
+        localStorage.removeItem("al3mri_admin_token");
+        updateAdminView();
+      }
+
+      throw new Error(data.error || "حدث خطأ في الاتصال بالخادم.");
+    }
+
+    return data;
+  }
+
+  function galleryPaths(app) {
+    if (Array.isArray(app.gallery_paths)) return app.gallery_paths;
+    try {
+      return JSON.parse(app.gallery_paths || "[]");
+    } catch {
+      return [];
+    }
   }
 
   function renderApps() {
@@ -76,18 +88,18 @@
       return;
     }
 
-    grid.innerHTML = apps.map((app) => {
-      const cover = publicUrl(IMAGE_BUCKET, app.image_path);
-      const icon = publicUrl(IMAGE_BUCKET, app.icon_path);
-      const apk = publicUrl(APK_BUCKET, app.storage_path);
+    grid.innerHTML = apps.map(app => {
+      const cover = fileUrl(app.image_path || app.image_url);
+      const icon = fileUrl(app.icon_path);
+      const apk = fileUrl(app.storage_path || app.apk_url);
       const downloads = Number(app.downloads || 0);
 
       return `
         <article class="app-card">
-          ${cover ? `<img class="app-cover" src="${cover}" alt="صورة ${safeText(app.name)}">` : ""}
+          ${cover ? `<img class="app-cover" src="${safeText(cover)}" alt="صورة ${safeText(app.name)}">` : ""}
 
           <div class="app-content">
-            ${icon ? `<img class="app-icon" src="${icon}" alt="أيقونة التطبيق">` : ""}
+            ${icon ? `<img class="app-icon" src="${safeText(icon)}" alt="أيقونة التطبيق">` : ""}
             <div class="app-info">
               <h3>${safeText(app.name)}</h3>
               <p>${safeText(app.description)}</p>
@@ -100,7 +112,7 @@
           </div>
 
           <a class="download-btn"
-             href="${apk}"
+             href="${safeText(apk)}"
              data-download="${safeText(app.id)}"
              target="_blank"
              rel="noopener"
@@ -111,30 +123,30 @@
       `;
     }).join("");
 
-    grid.querySelectorAll("[data-download]").forEach((button) => {
+    grid.querySelectorAll("[data-download]").forEach(button => {
       button.addEventListener("click", async () => {
-        const app = apps.find(
-          item => String(item.id) === button.dataset.download
+        const app = apps.find(item =>
+          String(item.id) === button.dataset.download
         );
 
         if (!app) return;
 
-        const { data, error } = await client.rpc(
-          "increment_app_downloads",
-          { p_app_id: String(app.id) }
-        );
+        try {
+          const data = await api("/api/apps/download", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: app.id })
+          });
 
-        if (error) {
-          console.error("Download counter error:", error);
-          return;
-        }
+          app.downloads = Number(data.downloads);
 
-        app.downloads = Number(data);
-
-        const counter = button.parentElement.querySelector(".download-count");
-        if (counter) {
-          counter.textContent =
-            `⬇️ ${app.downloads.toLocaleString("en-US")} تحميل`;
+          const counter = button.parentElement.querySelector(".download-count");
+          if (counter) {
+            counter.textContent =
+              `⬇️ ${app.downloads.toLocaleString("en-US")} تحميل`;
+          }
+        } catch (error) {
+          console.error("Download counter:", error);
         }
       });
     });
@@ -145,91 +157,22 @@
 
     grid.innerHTML = "<p>جاري تحميل التطبيقات...</p>";
 
-    const { data, error } = await client
-      .from("apps")
-      .select("*")
-      .order("created_at", { ascending: false });
-
-    if (error) {
+    try {
+      const data = await api("/api/apps");
+      apps = data.apps || [];
+      renderApps();
+      renderAdminApps();
+    } catch (error) {
       message("تعذر تحميل التطبيقات: " + error.message, true);
       grid.innerHTML = "<p>تعذر تحميل التطبيقات</p>";
-      return;
     }
-
-    apps = data || [];
-    renderApps();
-    renderAdminApps();
-  }
-
-  async function uploadImage(file) {
-    if (!file) return null;
-
-    if (!file.type.startsWith("image/")) {
-      throw new Error("الملف المحدد ليس صورة.");
-    }
-
-    const path = filePath(file);
-
-    const { error } = await client.storage
-      .from(IMAGE_BUCKET)
-      .upload(path, file, {
-        cacheControl: "3600",
-        upsert: false
-      });
-
-    if (error) throw error;
-    return path;
-  }
-
-  async function uploadApk(file) {
-    if (!file) return null;
-
-    const apkFile = new File([file], file.name, {
-      type: "application/vnd.android.package-archive"
-    });
-
-    const path = filePath(file);
-
-    const { error } = await client.storage
-      .from(APK_BUCKET)
-      .upload(path, apkFile, {
-        cacheControl: "3600",
-        upsert: false,
-        contentType: "application/vnd.android.package-archive"
-      });
-
-    if (error) throw error;
-    return path;
-  }
-
-  async function deleteStorageFile(bucket, path) {
-    if (!path) return;
-
-    const { error } = await client.storage
-      .from(bucket)
-      .remove([path]);
-
-    if (error) throw error;
-  }
-
-  async function isAdmin() {
-    const { data, error } = await client.auth.getSession();
-
-    if (error) {
-      console.error("Session check error:", error);
-      return false;
-    }
-
-    const user = data?.session?.user;
-
-    return Boolean(user && user.id === ADMIN_EMAIL);
   }
 
   function renderAdminApps() {
     const area = $("adminApps");
     if (!area) return;
 
-    area.innerHTML = apps.map((app) => `
+    area.innerHTML = apps.map(app => `
       <div class="admin-app-row" data-id="${safeText(app.id)}">
         <div>
           <strong>${safeText(app.name)}</strong>
@@ -242,19 +185,19 @@
       </div>
     `).join("");
 
-    area.querySelectorAll("[data-edit]").forEach((button) => {
+    area.querySelectorAll("[data-edit]").forEach(button => {
       button.addEventListener("click", () => {
-        const app = apps.find(
-          item => String(item.id) === button.dataset.edit
+        const app = apps.find(item =>
+          String(item.id) === button.dataset.edit
         );
         if (app) openEditor(app);
       });
     });
 
-    area.querySelectorAll("[data-delete]").forEach((button) => {
+    area.querySelectorAll("[data-delete]").forEach(button => {
       button.addEventListener("click", () => {
-        const app = apps.find(
-          item => String(item.id) === button.dataset.delete
+        const app = apps.find(item =>
+          String(item.id) === button.dataset.delete
         );
         if (app) deleteApp(app);
       });
@@ -304,7 +247,6 @@
           </label>
 
           <div id="editGalleryPreview"></div>
-
           <p id="editMessage" role="status"></p>
 
           <button type="submit">حفظ التعديلات</button>
@@ -313,7 +255,6 @@
       `;
 
       document.body.appendChild(dialog);
-
       $("closeEditor").addEventListener("click", () => dialog.close());
       $("editForm").addEventListener("submit", saveEdit);
     }
@@ -336,27 +277,23 @@
     const area = $("editGalleryPreview");
     if (!area) return;
 
-    const paths = app.gallery_paths || [];
+    const paths = galleryPaths(app).filter(path =>
+      !galleryToDelete.includes(path)
+    );
 
     area.innerHTML = `
       <h4>صور المعرض الحالية</h4>
-      ${paths.map((path, index) => `
+      ${paths.map(path => `
         <div class="gallery-edit-item">
-          <img src="${publicUrl(IMAGE_BUCKET, path)}" alt="صورة المعرض">
-          <button type="button" data-gallery-delete="${index}">حذف الصورة</button>
+          <img src="${safeText(fileUrl(path))}" alt="صورة المعرض">
+          <button type="button" data-gallery-delete="${safeText(path)}">حذف الصورة</button>
         </div>
       `).join("")}
     `;
 
-    area.querySelectorAll("[data-gallery-delete]").forEach((button) => {
+    area.querySelectorAll("[data-gallery-delete]").forEach(button => {
       button.addEventListener("click", () => {
-        const index = Number(button.dataset.galleryDelete);
-        const path = paths[index];
-
-        if (!path) return;
-
-        galleryToDelete.push(path);
-        app.gallery_paths = paths.filter((item) => item !== path);
+        galleryToDelete.push(button.dataset.galleryDelete);
         renderGalleryEditor(app);
       });
     });
@@ -364,7 +301,6 @@
 
   async function saveEdit(event) {
     event.preventDefault();
-
     if (!editingApp) return;
 
     const submit = $("editForm").querySelector('[type="submit"]');
@@ -374,79 +310,39 @@
       submit.disabled = true;
       status.textContent = "جاري حفظ التعديلات...";
 
-      const updates = {
-        name: $("editName").value.trim(),
-        description: $("editDescription").value.trim(),
-        version: $("editVersion").value.trim() || "1.0",
-        gallery_paths: (editingApp.gallery_paths || []).filter(
-          (path) => !galleryToDelete.includes(path)
-        )
-      };
+      const form = new FormData();
 
-      const oldFiles = [];
+      form.append("name", $("editName").value.trim());
+      form.append("description", $("editDescription").value.trim());
+      form.append("version", $("editVersion").value.trim() || "1.0");
+      form.append("removeGallery", JSON.stringify(galleryToDelete));
 
       const apk = $("editApk").files[0];
-      if (apk) {
-        updates.storage_path = await uploadApk(apk);
-        oldFiles.push([APK_BUCKET, editingApp.storage_path]);
-      }
-
       const cover = $("editCover").files[0];
-      if (cover) {
-        updates.image_path = await uploadImage(cover);
-        if (editingApp.image_path) {
-          oldFiles.push([IMAGE_BUCKET, editingApp.image_path]);
-        }
-      }
-
       const icon = $("editIcon").files[0];
-      if (icon) {
-        updates.icon_path = await uploadImage(icon);
-        if (editingApp.icon_path) {
-          oldFiles.push([IMAGE_BUCKET, editingApp.icon_path]);
-        }
+
+      if (apk) form.append("apk", apk);
+      if (cover) form.append("cover", cover);
+      if (icon) form.append("icon", icon);
+
+      for (const file of $("editGallery").files) {
+        form.append("gallery", file);
       }
 
-      const galleryFiles = Array.from($("editGallery").files);
-      const newGallery = [];
-
-      for (const file of galleryFiles) {
-        newGallery.push(await uploadImage(file));
-      }
-
-      updates.gallery_paths = [
-        ...updates.gallery_paths,
-        ...newGallery
-      ];
-
-      const { error } = await client
-        .from("apps")
-        .update(updates)
-        .eq("id", editingApp.id);
-
-      if (error) throw error;
-
-      for (const path of galleryToDelete) {
-        await deleteStorageFile(IMAGE_BUCKET, path);
-      }
-
-      for (const [bucket, path] of oldFiles) {
-        await deleteStorageFile(bucket, path);
-      }
-
-      status.textContent = "تم حفظ التعديلات بنجاح.";
-
-      editingApp = null;
-      galleryToDelete = [];
+      await api("/api/admin/apps/" + editingApp.id, {
+        method: "PUT",
+        body: form
+      });
 
       $("appEditor").close();
+      editingApp = null;
+      galleryToDelete = [];
 
       message("تم تحديث التطبيق بنجاح.");
       await loadApps();
 
     } catch (error) {
       status.textContent = "تعذر الحفظ: " + error.message;
-      console.error(error);
     } finally {
       submit.disabled = false;
     }
@@ -458,31 +354,9 @@
     try {
       message("جاري حذف التطبيق...");
 
-      const { error } = await client
-        .from("apps")
-        .delete()
-        .eq("id", app.id);
-
-      if (error) throw error;
-
-      const files = [
-        [APK_BUCKET, app.storage_path],
-        [IMAGE_BUCKET, app.image_path],
-        [IMAGE_BUCKET, app.icon_path],
-        ...(app.gallery_paths || []).map(
-          (path) => [IMAGE_BUCKET, path]
-        )
-      ];
-
-      for (const [bucket, path] of files) {
-        if (path) {
-          try {
-            await deleteStorageFile(bucket, path);
-          } catch (fileError) {
-            console.error("تعذر حذف ملف:", path, fileError);
-          }
-        }
-      }
+      await api("/api/admin/apps/" + app.id, {
+        method: "DELETE"
+      });
 
       message("تم حذف التطبيق.");
       await loadApps();
@@ -495,8 +369,8 @@
   async function handleNewApp(event) {
     event.preventDefault();
 
-    const form = event.currentTarget;
-    const submit = form.querySelector('[type="submit"]');
+    const formElement = event.currentTarget;
+    const submit = formElement.querySelector('[type="submit"]');
 
     try {
       submit.disabled = true;
@@ -505,42 +379,35 @@
       const name = $("appName")?.value.trim();
       const description = $("appDescription")?.value.trim() || "";
       const version = $("appVersion")?.value.trim() || "1.0";
-      const apkFile = $("apkFile")?.files[0];
+      const apk = $("apkFile")?.files[0];
 
-      if (!name || !apkFile) {
+      if (!name || !apk) {
         throw new Error("أدخل اسم التطبيق واختر ملف APK.");
       }
 
-      const storage_path = await uploadApk(apkFile);
+      const form = new FormData();
+      form.append("name", name);
+      form.append("description", description);
+      form.append("version", version);
+      form.append("apk", apk);
 
-      let image_path = null;
-      let icon_path = null;
+      const cover = $("appImage")?.files[0];
+      const icon = $("appIcon")?.files[0];
 
-      const coverFile = $("appImage")?.files[0];
-      const iconFile = $("appIcon")?.files[0];
+      if (cover) form.append("cover", cover);
+      if (icon) form.append("icon", icon);
 
-      if (coverFile) image_path = await uploadImage(coverFile);
-      if (iconFile) icon_path = await uploadImage(iconFile);
-
-      const { error } = await client.from("apps").insert({
-        name,
-        description,
-        version,
-        storage_path,
-        image_path,
-        icon_path,
-        gallery_paths: []
+      await api("/api/admin/apps", {
+        method: "POST",
+        body: form
       });
 
-      if (error) throw error;
-
-      form.reset();
+      formElement.reset();
       message("تم رفع التطبيق بنجاح.");
       await loadApps();
 
     } catch (error) {
       message("تعذر رفع التطبيق: " + error.message, true);
-      console.error(error);
     } finally {
       submit.disabled = false;
     }
@@ -551,44 +418,40 @@
     const loginPanel = $("loginPanel");
     const loginForm = $("loginForm");
 
-    try {
-      const allowed = await isAdmin();
+    let allowed = false;
 
-      if (adminPanel) {
-        adminPanel.hidden = !allowed;
+    if (token) {
+      try {
+        await api("/api/admin/apps");
+        allowed = true;
+      } catch {
+        allowed = false;
       }
-
-      if (loginPanel) {
-        loginPanel.hidden = allowed;
-      } else if (loginForm) {
-        loginForm.hidden = allowed;
-      }
-
-      const identity = $("adminIdentity");
-
-      if (identity && allowed) {
-        const { data } = await client.auth.getUser();
-        identity.textContent = data.user?.email || "الأدمن";
-      }
-
-      renderAdminApps();
-
-      return allowed;
-
-    } catch (error) {
-      console.error("Admin view error:", error);
-      return false;
     }
+
+    if (!allowed) {
+      token = "";
+      localStorage.removeItem("al3mri_admin_token");
+    }
+
+    if (adminPanel) adminPanel.hidden = !allowed;
+    if (loginPanel) loginPanel.hidden = allowed;
+    else if (loginForm) loginForm.hidden = allowed;
+
+    const identity = $("adminIdentity");
+    if (identity && allowed) identity.textContent = "الأدمن";
+
+    renderAdminApps();
+    return allowed;
   }
 
   async function login(event) {
     if (event) event.preventDefault();
 
-    const email = $("email")?.value.trim();
     const password = $("password")?.value;
 
-    if (!email || !password) {
-      modalMessage("أدخل البريد الإلكتروني وكلمة المرور.", true);
+    if (!password) {
+      modalMessage("أدخل كلمة المرور.", true);
       return;
     }
 
@@ -597,46 +460,34 @@
     try {
       if (button) button.disabled = true;
 
-      const { error } = await client.auth.signInWithPassword({
-        email,
-        password
+      const data = await api("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password })
       });
 
-      if (error) throw error;
+      token = data.token;
+      localStorage.setItem("al3mri_admin_token", token);
 
       const allowed = await updateAdminView();
 
-      if (!allowed) {
-        await client.auth.signOut();
-        throw new Error(
-          "تم التحقق من الدخول، لكن هذا الحساب غير معتمد كأدمن."
-        );
-      }
+      if (!allowed) throw new Error("تعذر التحقق من صلاحيات الإدارة.");
 
       modalMessage("تم تسجيل الدخول بنجاح.");
 
     } catch (error) {
       modalMessage("تعذر تسجيل الدخول: " + error.message, true);
-      console.error("Login error:", error);
-
     } finally {
       if (button) button.disabled = false;
     }
   }
 
   async function logout() {
-    try {
-      const { error } = await client.auth.signOut();
+    token = "";
+    localStorage.removeItem("al3mri_admin_token");
 
-      if (error) throw error;
-
-      await updateAdminView();
-      modalMessage("تم تسجيل الخروج.");
-
-    } catch (error) {
-      modalMessage("تعذر تسجيل الخروج: " + error.message, true);
-      console.error(error);
-    }
+    await updateAdminView();
+    modalMessage("تم تسجيل الخروج.");
   }
 
   const adminOpen = $("adminOpen");
@@ -645,48 +496,26 @@
 
   if (adminOpen && adminDialog) {
     adminOpen.addEventListener("click", () => {
-      if (!adminDialog.open) {
-        adminDialog.showModal();
-      }
+      if (!adminDialog.open) adminDialog.showModal();
     });
   }
 
   if (closeAdmin && adminDialog) {
-    closeAdmin.addEventListener("click", () => {
-      adminDialog.close();
-    });
+    closeAdmin.addEventListener("click", () => adminDialog.close());
   }
 
   const loginForm = $("loginForm");
   const loginBtn = $("loginBtn");
 
-  if (loginForm) {
-    loginForm.addEventListener("submit", login);
-  } else if (loginBtn) {
-    loginBtn.addEventListener("click", login);
-  }
+  if (loginForm) loginForm.addEventListener("submit", login);
+  else if (loginBtn) loginBtn.addEventListener("click", login);
 
   const logoutBtn = $("logoutBtn");
-
-  if (logoutBtn) {
-    logoutBtn.addEventListener("click", logout);
-  }
+  if (logoutBtn) logoutBtn.addEventListener("click", logout);
 
   const addForm = $("appForm");
-
-  if (addForm) {
-    addForm.addEventListener("submit", handleNewApp);
-  }
-
-  client.auth.onAuthStateChange((event) => {
-    if (event === "SIGNED_IN" || event === "SIGNED_OUT") {
-      setTimeout(() => {
-        updateAdminView();
-      }, 0);
-    }
-  });
+  if (addForm) addForm.addEventListener("submit", handleNewApp);
 
   loadApps();
   updateAdminView();
-
 })();
