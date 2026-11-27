@@ -1,4 +1,4 @@
-() => {
+(() => {
   "use strict";
 
   const API = "https://al3mri393-api.al3mri393.workers.dev";
