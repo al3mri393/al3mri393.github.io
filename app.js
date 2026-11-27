@@ -360,9 +360,10 @@
       message("تم حذف التطبيق.");
       await loadApps();
 
-    } catch (error) {
+   } catch (error) {
       message("تعذر حذف التطبيق: " + error.message, true);
     }
+  }
  
 async function handleNewApp(event) {
   event.preventDefault();
