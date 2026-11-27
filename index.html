@@ -118,12 +118,11 @@
     </div>
 
     <div id="loginPanel">
-      <p class="muted">سجّل الدخول بحساب الأدمن الذي أنشأته في Supabase.</p>
-
+<p class="muted">سجّل الدخول إلى لوحة الإدارة باستخدام كلمة المرور.</p>
       <form id="loginForm">
-        <label>البريد الإلكتروني
-          <input id="email" type="email" autocomplete="username" placeholder="admin@example.com" required>
-        </label>
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
 
         <label>كلمة المرور
           <input id="password" type="password" autocomplete="current-password" placeholder="••••••••" required>
@@ -184,10 +183,7 @@
     <p id="modalMessage" class="form-message" role="status"></p>
   </dialog>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="config.js"></script>
   <script src="app.js"></script>
-
   <script>
     (() => {
       const search = document.getElementById("appSearch");
