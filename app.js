@@ -363,54 +363,57 @@
     } catch (error) {
       message("تعذر حذف التطبيق: " + error.message, true);
     }
-  }
+ 
+async function handleNewApp(event) {
+  event.preventDefault();
 
-  async function handleNewApp(event) {
-    event.preventDefault();
+  const formElement = event.currentTarget;
+  const submit = formElement.querySelector('[type="submit"]');
 
-    const formElement = event.currentTarget;
-    const submit = formElement.querySelector('[type="submit"]');
+  try {
+    if (submit) submit.disabled = true;
 
-    try {
-      submit.disabled = true;
-      message("جاري رفع التطبيق...");
+    modalMessage("جاري تجهيز الملفات للرفع...");
 
-      const name = $("appName")?.value.trim();
-      const description = $("appDescription")?.value.trim() || "";
-      const version = $("appVersion")?.value.trim() || "1.0";
-      const apk = $("apkFile")?.files[0];
+    const name = $("appName")?.value.trim();
+    const description = $("appDescription")?.value.trim() || "";
+    const version = $("appVersion")?.value.trim() || "1.0";
+    const apk = $("apkFile")?.files[0];
 
-      if (!name || !apk) {
-        throw new Error("أدخل اسم التطبيق واختر ملف APK.");
-      }
-
-      const form = new FormData();
-      form.append("name", name);
-      form.append("description", description);
-      form.append("version", version);
-      form.append("apk", apk);
-
-      const cover = $("appImage")?.files[0];
-      const icon = $("appIcon")?.files[0];
-
-      if (cover) form.append("cover", cover);
-      if (icon) form.append("icon", icon);
-
-      await api("/api/admin/apps", {
-        method: "POST",
-        body: form
-      });
-
-      formElement.reset();
-      message("تم رفع التطبيق بنجاح.");
-      await loadApps();
-
-    } catch (error) {
-      message("تعذر رفع التطبيق: " + error.message, true);
-    } finally {
-      submit.disabled = false;
+    if (!name || !apk) {
+      throw new Error("أدخل اسم التطبيق واختر ملف APK.");
     }
+
+    const form = new FormData();
+    form.append("name", name);
+    form.append("description", description);
+    form.append("version", version);
+    form.append("apk", apk);
+
+    const cover = $("appImage")?.files[0];
+    const icon = $("appIcon")?.files[0];
+
+    if (cover) form.append("cover", cover);
+    if (icon) form.append("icon", icon);
+
+    modalMessage("جاري إرسال الملفات إلى الخادم، يرجى الانتظار...");
+
+    await api("/api/admin/apps", {
+      method: "POST",
+      body: form
+    });
+
+    modalMessage("تم رفع التطبيق بنجاح.");
+    formElement.reset();
+    await loadApps();
+
+  } catch (error) {
+    console.error("Upload error:", error);
+    modalMessage("فشل رفع التطبيق: " + error.message, true);
+  } finally {
+    if (submit) submit.disabled = false;
   }
+}
 
   async function updateAdminView() {
     const adminPanel = $("adminPanel");
