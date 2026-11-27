@@ -40,7 +40,79 @@
     if (!path) return "";
     return String(path);
   }
+function enableImageZoom() {
+  if ($("imageZoom")) return;
 
+  const style = document.createElement("style");
+  style.textContent = `
+    #imageZoom {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      background: rgba(0,0,0,.94);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    #imageZoom.open {
+      display: flex;
+    }
+    #imageZoom img {
+      max-width: 100%;
+      max-height: 90vh;
+      object-fit: contain;
+      border-radius: 10px;
+    }
+    #imageZoom button {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      background: #fff;
+      color: #000;
+      border: 0;
+      border-radius: 50%;
+      width: 42px;
+      height: 42px;
+      font-size: 25px;
+    }
+    .app-cover, .app-icon {
+      cursor: zoom-in;
+    }
+  `;
+  document.head.appendChild(style);
+
+  const overlay = document.createElement("div");
+  overlay.id = "imageZoom";
+  overlay.innerHTML = `
+    <button type="button" aria-label="إغلاق">×</button>
+    <img src="" alt="عرض الصورة بالحجم الكامل">
+  `;
+  document.body.appendChild(overlay);
+
+  const close = () => {
+    overlay.classList.remove("open");
+    overlay.querySelector("img").src = "";
+  };
+
+  overlay.addEventListener("click", close);
+
+  overlay.querySelector("img").addEventListener("click", event => {
+    event.stopPropagation();
+  });
+
+  document.addEventListener("click", event => {
+    const image = event.target.closest(".app-cover, .app-icon");
+    if (!image) return;
+
+    overlay.querySelector("img").src = image.src;
+    overlay.classList.add("open");
+  });
+
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") close();
+  });
+}
   async function api(path, options = {}) {
     const headers = new Headers(options.headers || {});
 
@@ -518,7 +590,7 @@ async function handleNewApp(event) {
 
   const addForm = $("appForm");
   if (addForm) addForm.addEventListener("submit", handleNewApp);
-
+  enableImageZoom();
   loadApps();
   updateAdminView();
 })();
