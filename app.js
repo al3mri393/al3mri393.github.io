@@ -1,5 +1,4 @@
-
-(() => {
+() => {
   "use strict";
 
   const API = "https://al3mri393-api.al3mri393.workers.dev";
@@ -366,58 +365,7 @@
     }
   }
 
-async function handleNewApp(event) {
-  event.preventDefault();
-
-  const formElement = event.currentTarget;
-  const submit = formElement.querySelector('[type="submit"]');
-
-  try {
-    submit.disabled = true;
-    modalMessage("جاري رفع التطبيق، يرجى الانتظار...");
-
-    const name = $("appName")?.value.trim();
-    const description = $("appDescription")?.value.trim() || "";
-    const version = $("appVersion")?.value.trim() || "1.0";
-    const apk = $("apkFile")?.files[0];
-
-    if (!name || !apk) {
-      throw new Error("أدخل اسم التطبيق واختر ملف APK.");
-    }
-
-    const form = new FormData();
-    form.append("name", name);
-    form.append("description", description);
-    form.append("version", version);
-    form.append("apk", apk);
-
-    const cover = $("appImage")?.files[0];
-    const icon = $("appIcon")?.files[0];
-
-    if (cover) form.append("cover", cover);
-    if (icon) form.append("icon", icon);
-
-    modalMessage("جاري إرسال الملفات إلى الخادم...");
-
-    const result = await api("/api/admin/apps", {
-      method: "POST",
-      body: form
-    });
-
-    modalMessage("تم رفع التطبيق بنجاح.");
-
-    formElement.reset();
-    await loadApps();
-
-  } catch (error) {
-    console.error("Upload error:", error);
-    modalMessage("فشل رفع التطبيق: " + error.message, true);
-
-  } finally {
-    submit.disabled = false;
-  }
-}
-
+  async function handleNewApp(event) {
     event.preventDefault();
 
     const formElement = event.currentTarget;
