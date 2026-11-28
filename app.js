@@ -1,6 +1,4 @@
-from pathlib import Path
-
-content = r'''(() => {
+(() => {
   "use strict";
 
   const API = "https://al3mri393-api.al3mri393.workers.dev";
@@ -42,81 +40,79 @@ content = r'''(() => {
     if (!path) return "";
     return String(path);
   }
+function enableImageZoom() {
+  if ($("imageZoom")) return;
 
-  function enableImageZoom() {
-    if ($("imageZoom")) return;
+  const style = document.createElement("style");
+  style.textContent = `
+    #imageZoom {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      background: rgba(0,0,0,.94);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    #imageZoom.open {
+      display: flex;
+    }
+    #imageZoom img {
+      max-width: 100%;
+      max-height: 90vh;
+      object-fit: contain;
+      border-radius: 10px;
+    }
+    #imageZoom button {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      background: #fff;
+      color: #000;
+      border: 0;
+      border-radius: 50%;
+      width: 42px;
+      height: 42px;
+      font-size: 25px;
+    }
+    .app-cover, .app-icon {
+      cursor: zoom-in;
+    }
+  `;
+  document.head.appendChild(style);
 
-    const style = document.createElement("style");
-    style.textContent = `
-      #imageZoom {
-        position: fixed;
-        inset: 0;
-        z-index: 99999;
-        background: rgba(0,0,0,.94);
-        display: none;
-        align-items: center;
-        justify-content: center;
-        padding: 20px;
-      }
-      #imageZoom.open {
-        display: flex;
-      }
-      #imageZoom img {
-        max-width: 100%;
-        max-height: 90vh;
-        object-fit: contain;
-        border-radius: 10px;
-      }
-      #imageZoom button {
-        position: absolute;
-        top: 18px;
-        right: 18px;
-        background: #fff;
-        color: #000;
-        border: 0;
-        border-radius: 50%;
-        width: 42px;
-        height: 42px;
-        font-size: 25px;
-      }
-      .app-cover, .app-icon {
-        cursor: zoom-in;
-      }
-    `;
-    document.head.appendChild(style);
+  const overlay = document.createElement("div");
+  overlay.id = "imageZoom";
+  overlay.innerHTML = `
+    <button type="button" aria-label="إغلاق">×</button>
+    <img src="" alt="عرض الصورة بالحجم الكامل">
+  `;
+  document.body.appendChild(overlay);
 
-    const overlay = document.createElement("div");
-    overlay.id = "imageZoom";
-    overlay.innerHTML = `
-      <button type="button" aria-label="إغلاق">×</button>
-      <img src="" alt="عرض الصورة بالحجم الكامل">
-    `;
-    document.body.appendChild(overlay);
+  const close = () => {
+    overlay.classList.remove("open");
+    overlay.querySelector("img").src = "";
+  };
 
-    const close = () => {
-      overlay.classList.remove("open");
-      overlay.querySelector("img").src = "";
-    };
+  overlay.addEventListener("click", close);
 
-    overlay.addEventListener("click", close);
+  overlay.querySelector("img").addEventListener("click", event => {
+    event.stopPropagation();
+  });
 
-    overlay.querySelector("img").addEventListener("click", event => {
-      event.stopPropagation();
-    });
+  document.addEventListener("click", event => {
+    const image = event.target.closest(".app-cover, .app-icon");
+    if (!image) return;
 
-    document.addEventListener("click", event => {
-      const image = event.target.closest(".app-cover, .app-icon");
-      if (!image) return;
+    overlay.querySelector("img").src = image.src;
+    overlay.classList.add("open");
+  });
 
-      overlay.querySelector("img").src = image.src;
-      overlay.classList.add("open");
-    });
-
-    document.addEventListener("keydown", event => {
-      if (event.key === "Escape") close();
-    });
-  }
-
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") close();
+  });
+}
   async function api(path, options = {}) {
     const headers = new Headers(options.headers || {});
 
@@ -171,10 +167,10 @@ content = r'''(() => {
 
       return `
         <article class="app-card">
-          ${cover ? `<img class="app-cover" src="${safeText(cover)}" alt="صورة ${safeText(app.name)}">` : ""}
+          ${cover ? <img class="app-cover" src="${safeText(cover)}" alt="صورة ${safeText(app.name)}"> : ""}
 
           <div class="app-content">
-            ${icon ? `<img class="app-icon" src="${safeText(icon)}" alt="أيقونة التطبيق">` : ""}
+            ${icon ? <img class="app-icon" src="${safeText(icon)}" alt="أيقونة التطبيق"> : ""}
             <div class="app-info">
               <h3>${safeText(app.name)}</h3>
               <p>${safeText(app.description)}</p>
@@ -218,7 +214,7 @@ content = r'''(() => {
           const counter = button.parentElement.querySelector(".download-count");
           if (counter) {
             counter.textContent =
-              `⬇️ ${app.downloads.toLocaleString("en-US")} تحميل`;
+              ⬇️ ${app.downloads.toLocaleString("en-US")} تحميل;
           }
         } catch (error) {
           console.error("Download counter:", error);
@@ -424,7 +420,7 @@ content = r'''(() => {
   }
 
   async function deleteApp(app) {
-    if (!confirm(`هل تريد حذف التطبيق "${app.name}"؟`)) return;
+    if (!confirm(هل تريد حذف التطبيق "${app.name}"؟)) return;
 
     try {
       message("جاري حذف التطبيق...");
@@ -436,61 +432,61 @@ content = r'''(() => {
       message("تم حذف التطبيق.");
       await loadApps();
 
-    } catch (error) {
+   } catch (error) {
       message("تعذر حذف التطبيق: " + error.message, true);
     }
   }
+ 
+async function handleNewApp(event) {
+  event.preventDefault();
 
-  async function handleNewApp(event) {
-    event.preventDefault();
+  const formElement = event.currentTarget;
+  const submit = formElement.querySelector('[type="submit"]');
 
-    const formElement = event.currentTarget;
-    const submit = formElement.querySelector('[type="submit"]');
+  try {
+    if (submit) submit.disabled = true;
 
-    try {
-      if (submit) submit.disabled = true;
+    modalMessage("جاري تجهيز الملفات للرفع...");
 
-      modalMessage("جاري تجهيز الملفات للرفع...");
+    const name = $("appName")?.value.trim();
+    const description = $("appDescription")?.value.trim() || "";
+    const version = $("appVersion")?.value.trim() || "1.0";
+    const apk = $("apkFile")?.files[0];
 
-      const name = $("appName")?.value.trim();
-      const description = $("appDescription")?.value.trim() || "";
-      const version = $("appVersion")?.value.trim() || "1.0";
-      const apk = $("apkFile")?.files[0];
-
-      if (!name || !apk) {
-        throw new Error("أدخل اسم التطبيق واختر ملف APK.");
-      }
-
-      const form = new FormData();
-      form.append("name", name);
-      form.append("description", description);
-      form.append("version", version);
-      form.append("apk", apk);
-
-      const cover = $("appImage")?.files[0];
-      const icon = $("appIcon")?.files[0];
-
-      if (cover) form.append("cover", cover);
-      if (icon) form.append("icon", icon);
-
-      modalMessage("جاري إرسال الملفات إلى الخادم، يرجى الانتظار...");
-
-      await api("/api/admin/apps", {
-        method: "POST",
-        body: form
-      });
-
-      modalMessage("تم رفع التطبيق بنجاح.");
-      formElement.reset();
-      await loadApps();
-
-    } catch (error) {
-      console.error("Upload error:", error);
-      modalMessage("فشل رفع التطبيق: " + error.message, true);
-    } finally {
-      if (submit) submit.disabled = false;
+    if (!name || !apk) {
+      throw new Error("أدخل اسم التطبيق واختر ملف APK.");
     }
+
+    const form = new FormData();
+    form.append("name", name);
+    form.append("description", description);
+    form.append("version", version);
+    form.append("apk", apk);
+
+    const cover = $("appImage")?.files[0];
+    const icon = $("appIcon")?.files[0];
+
+    if (cover) form.append("cover", cover);
+    if (icon) form.append("icon", icon);
+
+    modalMessage("جاري إرسال الملفات إلى الخادم، يرجى الانتظار...");
+
+    await api("/api/admin/apps", {
+      method: "POST",
+      body: form
+    });
+
+    modalMessage("تم رفع التطبيق بنجاح.");
+    formElement.reset();
+    await loadApps();
+
+  } catch (error) {
+    console.error("Upload error:", error);
+    modalMessage("فشل رفع التطبيق: " + error.message, true);
+  } finally {
+    if (submit) submit.disabled = false;
   }
+}
 
   async function updateAdminView() {
     const adminPanel = $("adminPanel");
@@ -594,20 +590,44 @@ content = r'''(() => {
 
   const addForm = $("appForm");
   if (addForm) addForm.addEventListener("submit", handleNewApp);
+  
+async function loadVisitCount() {
+  const el = $("visitCount");
+  if (!el) return;
 
-  async function loadVisitCount() {
-    const el = $("visitCount");
+  const KEY = "al3mri393_last_visit";
+  const DAY = 24 * 60 * 60 * 1000;
+
+  try {
+    const lastVisit = Number(localStorage.getItem(KEY) || 0);
+    const shouldCount = Date.now() - lastVisit >= DAY;
+
+    const response = await fetch(API + "/api/visits", {
+      method: shouldCount ? "POST" : "GET"
+    });
+
+    if (!response.ok) {
+      throw new Error("تعذر تحميل عدد الزيارات");
+    }
+
+    const data = await response.json();
+
+    if (shouldCount) {
+      localStorage.setItem(KEY, String(Date.now()));
+    }
+
+    el.textContent = Number(data.visits || 0).toLocaleString("ar-SA");
+
+  } catch (error) {
+    console.error("Visit counter:", error);
+    el.textContent = "—";
+  }
+}    const el = $("visitCount");
     if (!el) return;
 
-    const KEY = "al3mri393_last_visit";
-    const DAY = 24 * 60 * 60 * 1000;
-
     try {
-      const lastVisit = Number(localStorage.getItem(KEY) || 0);
-      const shouldCount = Date.now() - lastVisit >= DAY;
-
       const response = await fetch(API + "/api/visits", {
-        method: shouldCount ? "POST" : "GET"
+        method: "POST"
       });
 
       if (!response.ok) {
@@ -616,11 +636,8 @@ content = r'''(() => {
 
       const data = await response.json();
 
-      if (shouldCount) {
-        localStorage.setItem(KEY, String(Date.now()));
-      }
-
-      el.textContent = Number(data.visits || 0).toLocaleString("ar-SA");
+      el.textContent = Number(data.visits || 0)
+        .toLocaleString("ar-SA");
 
     } catch (error) {
       console.error("Visit counter:", error);
@@ -633,9 +650,3 @@ content = r'''(() => {
   loadApps();
   updateAdminView();
 })();
-'''
-
-path = Path("/mnt/data/app.js")
-path.write_text(content, encoding="utf-8")
-print(f"تم إنشاء الملف: {path}")
-print(f"حجم الملف: {path.stat().st_size:,} بايت")
