@@ -939,3 +939,41 @@ button {
   content: "⬇";
   margin-left: 8px;
 }
+
+/* VISIT COUNTER */
+.visit-counter {
+  padding-block: 25px;
+}
+
+.visit-counter-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: linear-gradient(145deg, #13271a, #08120b);
+  box-shadow: 0 12px 35px #0004;
+}
+
+.visit-counter-icon {
+  font-size: 30px;
+}
+
+.visit-counter-content div {
+  display: flex;
+  flex-direction: column;
+}
+
+#visitCount {
+  color: var(--green);
+  font-size: 25px;
+  font-weight: 900;
+  line-height: 1.4;
+}
+
+.visit-counter-content div span {
+  color: var(--muted);
+  font-size: 12px;
+}
