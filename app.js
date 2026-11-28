@@ -590,7 +590,33 @@ async function handleNewApp(event) {
 
   const addForm = $("appForm");
   if (addForm) addForm.addEventListener("submit", handleNewApp);
+  
+  async function loadVisitCount() {
+    const el = $("visitCount");
+    if (!el) return;
+
+    try {
+      const response = await fetch(API + "/api/visits", {
+        method: "POST"
+      });
+
+      if (!response.ok) {
+        throw new Error("تعذر تحميل عدد الزيارات");
+      }
+
+      const data = await response.json();
+
+      el.textContent = Number(data.visits || 0)
+        .toLocaleString("ar-SA");
+
+    } catch (error) {
+      console.error("Visit counter:", error);
+      el.textContent = "—";
+    }
+  }
+
   enableImageZoom();
+  loadVisitCount();
   loadApps();
   updateAdminView();
 })();
