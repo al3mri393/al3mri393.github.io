@@ -216,20 +216,9 @@
     })();
   </script>
 <script src="app.js"></script>
-  <div style="text-align:center;padding:15px;color:#aaa;font-size:14px">
-  <span>عدد زياراتك للموقع:</span>
-  <strong id="localVisits" style="color:#d4af37">0</strong>
-</div>
-
-<script>
-(function () {
-  const key = "al3mri393_local_visits";
-  let visits = Number(localStorage.getItem(key) || 0);
-  visits++;
-  localStorage.setItem(key, visits);
-  document.getElementById("localVisits").textContent =
-    visits.toLocaleString("ar-SA");
-})();
-</script>
+  <p align="center"><font face="MS Sans Serif" size="2" color="#FF0000">
+<span lang="en-us">.: </span>عدد الزوار  :.</font></p>
+<p align="center">
+<img src="http://cgibin.erols.com/cgi-bin/Count.cgi?df=https://al3mri393.pages.dev&ft=6&tr=N&dd=B&md=8"></p>
 </body>
 </html>
