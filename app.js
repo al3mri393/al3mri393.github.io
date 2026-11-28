@@ -167,10 +167,10 @@ function enableImageZoom() {
 
       return `
         <article class="app-card">
-          ${cover ? <img class="app-cover" src="${safeText(cover)}" alt="صورة ${safeText(app.name)}"> : ""}
+          ${cover ? `<img class="app-cover" src="${safeText(cover)}" alt="صورة ${safeText(app.name)}">` : ""}
 
           <div class="app-content">
-            ${icon ? <img class="app-icon" src="${safeText(icon)}" alt="أيقونة التطبيق"> : ""}
+            ${icon ? `<img class="app-icon" src="${safeText(icon)}" alt="أيقونة التطبيق">` : ""}
             <div class="app-info">
               <h3>${safeText(app.name)}</h3>
               <p>${safeText(app.description)}</p>
@@ -214,7 +214,7 @@ function enableImageZoom() {
           const counter = button.parentElement.querySelector(".download-count");
           if (counter) {
             counter.textContent =
-              ⬇️ ${app.downloads.toLocaleString("en-US")} تحميل;
+              `⬇️ ${app.downloads.toLocaleString("en-US")} تحميل`;
           }
         } catch (error) {
           console.error("Download counter:", error);
@@ -420,7 +420,7 @@ function enableImageZoom() {
   }
 
   async function deleteApp(app) {
-    if (!confirm(هل تريد حذف التطبيق "${app.name}"؟)) return;
+    if (!confirm(`هل تريد حذف التطبيق "${app.name}"؟`)) return;
 
     try {
       message("جاري حذف التطبيق...");
@@ -591,38 +591,8 @@ async function handleNewApp(event) {
   const addForm = $("appForm");
   if (addForm) addForm.addEventListener("submit", handleNewApp);
   
-async function loadVisitCount() {
-  const el = $("visitCount");
-  if (!el) return;
-
-  const KEY = "al3mri393_last_visit";
-  const DAY = 24 * 60 * 60 * 1000;
-
-  try {
-    const lastVisit = Number(localStorage.getItem(KEY) || 0);
-    const shouldCount = Date.now() - lastVisit >= DAY;
-
-    const response = await fetch(API + "/api/visits", {
-      method: shouldCount ? "POST" : "GET"
-    });
-
-    if (!response.ok) {
-      throw new Error("تعذر تحميل عدد الزيارات");
-    }
-
-    const data = await response.json();
-
-    if (shouldCount) {
-      localStorage.setItem(KEY, String(Date.now()));
-    }
-
-    el.textContent = Number(data.visits || 0).toLocaleString("ar-SA");
-
-  } catch (error) {
-    console.error("Visit counter:", error);
-    el.textContent = "—";
-  }
-}    const el = $("visitCount");
+  async function loadVisitCount() {
+    const el = $("visitCount");
     if (!el) return;
 
     try {
