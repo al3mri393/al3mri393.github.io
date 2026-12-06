@@ -730,27 +730,29 @@ async function handleNewApp(event) {
     }
   }
 
-async function loadVisitCount() {
-  const el = $("visitCount");
-  if (!el) return;
+  async function loadVisitCount() {
+    const el = $("visitCount");
+    if (!el) return;
 
-  try {
-    const response = await fetch(API + "/api/visits", {
-      method: "POST",
-      cache: "no-store"
-    });
+    try {
+      const response = await fetch(API + "/api/visits", {
+        method: "POST",
+        cache: "no-store"
+      });
 
-    if (!response.ok) {
-      throw new Error("تعذر تحميل عدد الزيارات");
+      if (!response.ok) {
+        throw new Error("تعذر تحميل عدد الزيارات");
+      }
+
+      const data = await response.json();
+      el.textContent = Number(data.visits || 0).toLocaleString("ar-SA");
+
+    } catch (error) {
+      console.error("Visit counter:", error);
+      el.textContent = "—";
     }
-
-    const data = await response.json();
-    el.textContent = Number(data.visits || 0).toLocaleString("ar-SA");
-
-  } catch (error) {
-    console.error("Visit counter:", error);
-    el.textContent = "—";
   }
+
   async function logout() {
     token = "";
     localStorage.removeItem("al3mri_admin_token");
@@ -770,98 +772,44 @@ async function loadVisitCount() {
   }
 
   if (closeAdmin && adminDialog) {
-    closeAdmin.addEventListener("click", () => adminDialog.close());
+    closeAdmin.addEventListener("click", () => {
+      adminDialog.close();
+    });
   }
 
   const loginForm = $("loginForm");
   const loginBtn = $("loginBtn");
 
-  if (loginForm) loginForm.addEventListener("submit", login);
-  else if (loginBtn) loginBtn.addEventListener("click", login);
+  if (loginForm) {
+    loginForm.addEventListener("submit", login);
+  } else if (loginBtn) {
+    loginBtn.addEventListener("click", login);
+  }
 
   const logoutBtn = $("logoutBtn");
-  if (logoutBtn) logoutBtn.addEventListener("click", logout);
+  if (logoutBtn) {
+    logoutBtn.addEventListener("click", logout);
+  }
 
   const addForm = $("appForm");
-  if (addForm) addForm.addEventListener("submit", handleNewApp);
+  if (addForm) {
+    addForm.addEventListener("submit", handleNewApp);
+  }
 
   const newsForm = $("newsForm");
-  if (newsForm) newsForm.addEventListener("submit", saveNews);
+  if (newsForm) {
+    newsForm.addEventListener("submit", saveNews);
+  }
 
   const newsCancelEdit = $("newsCancelEdit");
-  if (newsCancelEdit) newsCancelEdit.addEventListener("click", resetNewsForm);
-  
-    if (!el) return;
-
-    const KEY = "al3mri393_last_visit";
-    const DAY = 24 * 60 * 60 * 1000;
-
-    try {
-      const lastVisit = Number(localStorage.getItem(KEY) || 0);
-      const shouldCount = Date.now() - lastVisit >= DAY;
-
-      const response = await fetch(API + "/api/visits", {
-        method: shouldCount ? "POST" : "GET"
-      });
-
-      if (!response.ok) {
-        throw new Error("تعذر تحميل عدد الزيارات");
-      }
-
-      const data = await response.json();
-
-      if (shouldCount) {
-        localStorage.setItem(KEY, String(Date.now()));
-      }
-
-      el.textContent = Number(data.visits || 0).toLocaleString("ar-SA");
-
-      } catch (error) {
-    console.error("Visit counter:", error);
-    el.textContent = "—";
+  if (newsCancelEdit) {
+    newsCancelEdit.addEventListener("click", resetNewsForm);
   }
-}
 
-async function loadVisitCount() {
-  const el = $("visitCount");
-  if (!el) return;
-
-  try {
-    const response = await fetch(API + "/api/visits", {
-      method: "POST",
-      cache: "no-store"
-    });
-
-    if (!response.ok) {
-      throw new Error("تعذر تحميل عدد الزيارات");
-    }
-
-    const data = await response.json();
-    el.textContent = Number(data.visits || 0).toLocaleString("ar-SA");
-
-  } catch (error) {
-    console.error("Visit counter:", error);
-    el.textContent = "—";
-  }
-}
-
-async function logout() {
-  token = "";
-  localStorage.removeItem("al3mri_admin_token");
-
-  await updateAdminView();
-  modalMessage("تم تسجيل الخروج.");
-}
-
-enableImageZoom();
-loadNews();
-loadVisitCount();
-loadApps();
-updateAdminView();
-})();
   enableImageZoom();
   loadNews();
   loadVisitCount();
   loadApps();
   updateAdminView();
+
 })();
