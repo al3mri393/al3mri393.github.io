@@ -985,17 +985,25 @@ button {
   width: max-content !important;
   animation: newsMoveRight 25s linear infinite !important;
 }
+/* حركة شريط الأخبار من اليمين إلى اليسار */
+#newsTrack {
+  direction: ltr !important;
+  display: flex !important;
+  flex-direction: row !important;
+  width: max-content !important;
+  animation: newsMoveLeft 25s linear infinite !important;
+}
 
 .news-ticker-item,
 .news-ticker-separator {
   direction: rtl;
 }
 
-@keyframes newsMoveRight {
+@keyframes newsMoveLeft {
   from {
-    transform: translateX(-50%);
+    transform: translateX(0);
   }
   to {
-    transform: translateX(0);
+    transform: translateX(-50%);
   }
 }
