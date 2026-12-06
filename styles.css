@@ -977,3 +977,25 @@ button {
   color: var(--muted);
   font-size: 12px;
 }
+/* عكس حركة شريط الأخبار: من اليسار إلى اليمين */
+#newsTrack {
+  direction: ltr !important;
+  display: flex !important;
+  flex-direction: row !important;
+  width: max-content !important;
+  animation: newsMoveRight 25s linear infinite !important;
+}
+
+.news-ticker-item,
+.news-ticker-separator {
+  direction: rtl;
+}
+
+@keyframes newsMoveRight {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
