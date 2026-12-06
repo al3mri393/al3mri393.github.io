@@ -822,8 +822,43 @@ async function loadVisitCount() {
   }
 }
 
-async function logout() 
+async function loadVisitCount() {
+  const el = $("visitCount");
+  if (!el) return;
 
+  try {
+    const response = await fetch(API + "/api/visits", {
+      method: "POST",
+      cache: "no-store"
+    });
+
+    if (!response.ok) {
+      throw new Error("تعذر تحميل عدد الزيارات");
+    }
+
+    const data = await response.json();
+    el.textContent = Number(data.visits || 0).toLocaleString("ar-SA");
+
+  } catch (error) {
+    console.error("Visit counter:", error);
+    el.textContent = "—";
+  }
+}
+
+async function logout() {
+  token = "";
+  localStorage.removeItem("al3mri_admin_token");
+
+  await updateAdminView();
+  modalMessage("تم تسجيل الخروج.");
+}
+
+enableImageZoom();
+loadNews();
+loadVisitCount();
+loadApps();
+updateAdminView();
+})();
   enableImageZoom();
   loadNews();
   loadVisitCount();
