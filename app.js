@@ -751,7 +751,8 @@ async function loadVisitCount() {
     console.error("Visit counter:", error);
     el.textContent = "—";
   }
-}    token = "";
+  async function logout() {
+    token = "";
     localStorage.removeItem("al3mri_admin_token");
 
     await updateAdminView();
