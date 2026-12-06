@@ -9,6 +9,8 @@
   const notice = $("notice");
 
   let apps = [];
+  let adminNews = [];
+  let editingNewsId = null;
   let token = localStorage.getItem("al3mri_admin_token") || "";
   let editingApp = null;
   let galleryToDelete = [];
@@ -221,6 +223,37 @@ function enableImageZoom() {
         }
       });
     });
+  }
+
+  function renderNewsTicker() {
+    const ticker = $("newsTicker");
+    const track = $("newsTrack");
+    if (!ticker || !track) return;
+
+    if (!newsItems.length) {
+      ticker.hidden = true;
+      track.innerHTML = "";
+      return;
+    }
+
+    const items = [...newsItems, ...newsItems];
+    track.innerHTML = items.map(item => `
+      <span class="news-ticker-item">${safeText(item.title)}</span>
+      <span class="news-ticker-separator" aria-hidden="true">✦</span>
+    `).join("");
+    ticker.hidden = false;
+  }
+
+  let newsItems = [];
+
+  async function loadNews() {
+    try {
+      const data = await api("/api/news");
+      newsItems = Array.isArray(data.news) ? data.news : [];
+      renderNewsTicker();
+    } catch (error) {
+      console.error("News loading:", error);
+    }
   }
 
   async function loadApps() {
@@ -488,6 +521,140 @@ async function handleNewApp(event) {
   }
 }
 
+  function renderAdminNews() {
+    const area = $("adminNews");
+    if (!area) return;
+
+    if (!adminNews.length) {
+      area.innerHTML = '<p class="muted">لا توجد أخبار مضافة حتى الآن.</p>';
+      return;
+    }
+
+    area.innerHTML = adminNews.map(item => `
+      <div class="admin-app-row" data-news-id="${safeText(item.id)}">
+        <div>
+          <strong>${safeText(item.title)}</strong>
+          <small>${Number(item.is_active) === 1 ? "منشور" : "متوقف"} · الترتيب: ${Number(item.sort_order) || 0}</small>
+        </div>
+        <div class="admin-actions">
+          <button type="button" data-news-edit="${safeText(item.id)}">تعديل</button>
+          <button type="button" data-news-toggle="${safeText(item.id)}">${Number(item.is_active) === 1 ? "إيقاف" : "تفعيل"}</button>
+          <button type="button" data-news-delete="${safeText(item.id)}">حذف</button>
+        </div>
+      </div>
+    `).join("");
+
+    area.querySelectorAll("[data-news-edit]").forEach(button => {
+      button.addEventListener("click", () => {
+        const item = adminNews.find(news => String(news.id) === button.dataset.newsEdit);
+        if (!item) return;
+        editingNewsId = item.id;
+        $("newsTitle").value = item.title || "";
+        $("newsSortOrder").value = Number(item.sort_order) || 0;
+        $("newsIsActive").checked = Number(item.is_active) === 1;
+        $("newsSubmit").textContent = "حفظ التعديلات";
+        $("newsCancelEdit").hidden = false;
+        $("newsTitle").focus();
+      });
+    });
+
+    area.querySelectorAll("[data-news-toggle]").forEach(button => {
+      button.addEventListener("click", async () => {
+        const item = adminNews.find(news => String(news.id) === button.dataset.newsToggle);
+        if (!item) return;
+        try {
+          await api("/api/admin/news/" + item.id, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              title: item.title,
+              is_active: Number(item.is_active) !== 1,
+              sort_order: Number(item.sort_order) || 0
+            })
+          });
+          await loadAdminNews();
+          await loadNews();
+          message("تم تحديث حالة الخبر.");
+        } catch (error) {
+          message("تعذر تحديث الخبر: " + error.message, true);
+        }
+      });
+    });
+
+    area.querySelectorAll("[data-news-delete]").forEach(button => {
+      button.addEventListener("click", async () => {
+        const item = adminNews.find(news => String(news.id) === button.dataset.newsDelete);
+        if (!item || !confirm("هل تريد حذف هذا الخبر؟")) return;
+        try {
+          await api("/api/admin/news/" + item.id, { method: "DELETE" });
+          if (String(editingNewsId) === String(item.id)) resetNewsForm();
+          await loadAdminNews();
+          await loadNews();
+          message("تم حذف الخبر.");
+        } catch (error) {
+          message("تعذر حذف الخبر: " + error.message, true);
+        }
+      });
+    });
+  }
+
+  async function loadAdminNews() {
+    const area = $("adminNews");
+    if (!area) return;
+    try {
+      const data = await api("/api/admin/news");
+      adminNews = Array.isArray(data.news) ? data.news : [];
+      renderAdminNews();
+    } catch (error) {
+      area.innerHTML = '<p class="muted">تعذر تحميل الأخبار: ' + safeText(error.message) + '</p>';
+    }
+  }
+
+  function resetNewsForm() {
+    const form = $("newsForm");
+    if (form) form.reset();
+    editingNewsId = null;
+    if ($("newsSortOrder")) $("newsSortOrder").value = "0";
+    if ($("newsIsActive")) $("newsIsActive").checked = true;
+    if ($("newsSubmit")) $("newsSubmit").textContent = "إضافة الخبر";
+    if ($("newsCancelEdit")) $("newsCancelEdit").hidden = true;
+  }
+
+  async function saveNews(event) {
+    event.preventDefault();
+    const title = $("newsTitle").value.trim();
+    if (!title) return;
+
+    const submit = $("newsSubmit");
+    submit.disabled = true;
+    try {
+      const payload = {
+        title,
+        is_active: $("newsIsActive").checked,
+        sort_order: Number($("newsSortOrder").value) || 0
+      };
+      const path = editingNewsId
+        ? "/api/admin/news/" + editingNewsId
+        : "/api/admin/news";
+
+      await api(path, {
+        method: editingNewsId ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      const wasEditing = Boolean(editingNewsId);
+      resetNewsForm();
+      await loadAdminNews();
+      await loadNews();
+      message(wasEditing ? "تم تحديث الخبر." : "تمت إضافة الخبر.");
+    } catch (error) {
+      message("تعذر حفظ الخبر: " + error.message, true);
+    } finally {
+      submit.disabled = false;
+    }
+  }
+
   async function updateAdminView() {
     const adminPanel = $("adminPanel");
     const loginPanel = $("loginPanel");
@@ -517,6 +684,12 @@ async function handleNewApp(event) {
     if (identity && allowed) identity.textContent = "الأدمن";
 
     renderAdminApps();
+    if (allowed) {
+      await loadAdminNews();
+    } else {
+      adminNews = [];
+      renderAdminNews();
+    }
     return allowed;
   }
 
@@ -590,14 +763,26 @@ async function handleNewApp(event) {
 
   const addForm = $("appForm");
   if (addForm) addForm.addEventListener("submit", handleNewApp);
+
+  const newsForm = $("newsForm");
+  if (newsForm) newsForm.addEventListener("submit", saveNews);
+
+  const newsCancelEdit = $("newsCancelEdit");
+  if (newsCancelEdit) newsCancelEdit.addEventListener("click", resetNewsForm);
   
   async function loadVisitCount() {
     const el = $("visitCount");
     if (!el) return;
 
+    const KEY = "al3mri393_last_visit";
+    const DAY = 24 * 60 * 60 * 1000;
+
     try {
+      const lastVisit = Number(localStorage.getItem(KEY) || 0);
+      const shouldCount = Date.now() - lastVisit >= DAY;
+
       const response = await fetch(API + "/api/visits", {
-        method: "POST"
+        method: shouldCount ? "POST" : "GET"
       });
 
       if (!response.ok) {
@@ -606,8 +791,11 @@ async function handleNewApp(event) {
 
       const data = await response.json();
 
-      el.textContent = Number(data.visits || 0)
-        .toLocaleString("ar-SA");
+      if (shouldCount) {
+        localStorage.setItem(KEY, String(Date.now()));
+      }
+
+      el.textContent = Number(data.visits || 0).toLocaleString("ar-SA");
 
     } catch (error) {
       console.error("Visit counter:", error);
@@ -616,6 +804,7 @@ async function handleNewApp(event) {
   }
 
   enableImageZoom();
+  loadNews();
   loadVisitCount();
   loadApps();
   updateAdminView();
