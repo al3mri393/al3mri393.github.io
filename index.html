@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -8,6 +7,57 @@
   <meta name="description" content="معرض تطبيقاتي - اكتشف وحمّل تطبيقاتك المفضلة بسهولة.">
   <title>معرض تطبيقاتي</title>
   <link rel="stylesheet" href="styles.css">
+  <style>
+    .news-ticker {
+      margin: 0 auto 28px;
+      overflow: hidden;
+      border: 1px solid rgba(131,255,173,.22);
+      border-radius: 14px;
+      background: linear-gradient(110deg, rgba(13,25,17,.96), rgba(19,39,26,.94));
+      color: #f2fff5;
+      box-shadow: 0 12px 35px rgba(0,0,0,.12);
+    }
+    .news-ticker[hidden] { display: none !important; }
+    .news-ticker-inner { display: flex; align-items: center; min-height: 54px; }
+    .news-ticker-label {
+      flex: 0 0 auto;
+      padding: 0 16px;
+      min-height: 54px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #83ffad;
+      font-weight: 800;
+      border-left: 1px solid rgba(131,255,173,.2);
+      background: rgba(131,255,173,.07);
+    }
+    .news-ticker-window { min-width: 0; overflow: hidden; flex: 1; }
+    .news-ticker-track {
+      display: flex;
+      align-items: center;
+      width: max-content;
+      white-space: nowrap;
+      animation: news-marquee 32s linear infinite;
+      will-change: transform;
+    }
+    .news-ticker:hover .news-ticker-track { animation-play-state: paused; }
+    .news-ticker-item { display: inline-block; padding: 0 20px; font-weight: 600; }
+    .news-ticker-separator { color: #83ffad; opacity: .8; }
+    @keyframes news-marquee {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+    .news-admin-section { margin-top: 28px; padding-top: 22px; border-top: 1px solid rgba(131,255,173,.16); }
+    .news-admin-section h3 { margin-bottom: 14px; }
+    .news-admin-form { display: grid; gap: 12px; margin-bottom: 18px; }
+    .news-admin-options { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; }
+    .news-admin-options label { display: flex; align-items: center; gap: 8px; }
+    .news-admin-options input[type="number"] { max-width: 110px; }
+    .news-admin-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    @media (prefers-reduced-motion: reduce) {
+      .news-ticker-track { animation: none; }
+    }
+  </style>
 </head>
 <body>
 
@@ -63,6 +113,15 @@
       </div>
     </section>
 
+    <section id="newsTicker" class="news-ticker wrap" aria-label="جديد الموقع" hidden>
+      <div class="news-ticker-inner">
+        <div class="news-ticker-label"><span aria-hidden="true">✦</span> جديد الموقع</div>
+        <div class="news-ticker-window">
+          <div id="newsTrack" class="news-ticker-track"></div>
+        </div>
+      </div>
+    </section>
+
     <section id="apps" class="wrap app-section">
       <div class="section-head">
         <div>
@@ -103,16 +162,14 @@
     </section>
   </main>
 
-  
-<footer class="wrap footer">
+  <footer class="wrap footer">
     <span>© <span id="year"></span> معرض تطبيقاتي</span>
     <span>واجهة عربية • تصميم متجاوب</span>
     <span class="site-visits">
       إجمالي زيارات الموقع:
       <strong id="visitCount">جاري التحميل...</strong>
     </span>
-</footer>
-
+  </footer>
 
   <dialog id="adminDialog" class="modal">
     <div class="modal-head">
@@ -124,7 +181,7 @@
     </div>
 
     <div id="loginPanel">
-<p class="muted">سجّل الدخول إلى لوحة الإدارة باستخدام كلمة المرور.</p>
+      <p class="muted">سجّل الدخول إلى لوحة الإدارة باستخدام كلمة المرور.</p>
       <form id="loginForm">
         <label>كلمة المرور
           <input id="password" type="password" autocomplete="current-password" placeholder="••••••••" required>
@@ -175,10 +232,34 @@
           رفع التطبيق وإضافته
         </button>
 
-<p class="muted tiny">يُسمح بملفات APK فقط. حجم الملف يخضع لحدود الرفع المتاحة.</p>      </form>
+        <p class="muted tiny">يُسمح بملفات APK فقط. حجم الملف يخضع لحدود الرفع المتاحة.</p>
+      </form>
 
       <h3>التطبيقات المسجلة</h3>
       <div id="adminApps" class="admin-apps"></div>
+
+      <section class="news-admin-section" aria-labelledby="newsAdminHeading">
+        <h3 id="newsAdminHeading">إدارة جديد الموقع</h3>
+        <form id="newsForm" class="news-admin-form">
+          <label for="newsTitle">نص الخبر أو الإعلان</label>
+          <textarea id="newsTitle" rows="2" maxlength="240" required placeholder="مثال: تمت إضافة تطبيق جديد إلى المعرض"></textarea>
+          <div class="news-admin-options">
+            <label for="newsSortOrder">ترتيب العرض
+              <input id="newsSortOrder" type="number" value="0" step="1">
+            </label>
+            <label for="newsIsActive">
+              <input id="newsIsActive" type="checkbox" checked>
+              نشر الخبر
+            </label>
+          </div>
+          <div class="news-admin-actions">
+            <button id="newsSubmit" class="btn btn-primary" type="submit">إضافة الخبر</button>
+            <button id="newsCancelEdit" class="btn btn-ghost" type="button" hidden>إلغاء التعديل</button>
+          </div>
+        </form>
+        <h3>الأخبار المسجلة</h3>
+        <div id="adminNews" class="admin-apps"></div>
+      </section>
     </div>
 
     <p id="modalMessage" class="form-message" role="status"></p>
@@ -220,7 +301,6 @@
       observer.observe(grid, { childList: true, subtree: true });
     })();
   </script>
-<script src="app.js"></script>
-  
+  <script src="app.js"></script>
 </body>
 </html>
