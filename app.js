@@ -730,8 +730,28 @@ async function handleNewApp(event) {
     }
   }
 
-  async function logout() {
-    token = "";
+async function loadVisitCount() {
+  const el = $("visitCount");
+  if (!el) return;
+
+  try {
+    const response = await fetch(API + "/api/visits", {
+      method: "POST",
+      cache: "no-store"
+    });
+
+    if (!response.ok) {
+      throw new Error("تعذر تحميل عدد الزيارات");
+    }
+
+    const data = await response.json();
+    el.textContent = Number(data.visits || 0).toLocaleString("ar-SA");
+
+  } catch (error) {
+    console.error("Visit counter:", error);
+    el.textContent = "—";
+  }
+}    token = "";
     localStorage.removeItem("al3mri_admin_token");
 
     await updateAdminView();
