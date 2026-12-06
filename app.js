@@ -791,8 +791,6 @@ async function loadVisitCount() {
   const newsCancelEdit = $("newsCancelEdit");
   if (newsCancelEdit) newsCancelEdit.addEventListener("click", resetNewsForm);
   
-  async function loadVisitCount() {
-    const el = $("visitCount");
     if (!el) return;
 
     const KEY = "al3mri393_last_visit";
@@ -818,11 +816,13 @@ async function loadVisitCount() {
 
       el.textContent = Number(data.visits || 0).toLocaleString("ar-SA");
 
-    } catch (error) {
-      console.error("Visit counter:", error);
-      el.textContent = "—";
-    }
+      } catch (error) {
+    console.error("Visit counter:", error);
+    el.textContent = "—";
   }
+}
+
+async function logout() 
 
   enableImageZoom();
   loadNews();
