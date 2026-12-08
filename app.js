@@ -857,7 +857,6 @@ async function handleNewApp(event) {
     });
   }
 
-  const loginForm = $("loginForm");
   const loginBtn = $("loginBtn");
 
   if (loginForm) {
