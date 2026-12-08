@@ -55,14 +55,6 @@ function renderCategories() {
 
 async function loadAdminCategories() {
   const container = $("adminCategories");
-  if (!container) return;
-
-  try {
-    const data = await api("/api/admin/categories");
-    const adminCategories = Array.isArray(data.categories)
-      ? data.categories
-      : [];
-
     container.innerHTML = adminCategories.map(category => `
       <div class="admin-app-item">
         <div>
