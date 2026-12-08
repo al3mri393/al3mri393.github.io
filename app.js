@@ -14,7 +14,8 @@
   let token = localStorage.getItem("al3mri_admin_token") || "";
   let editingApp = null;
   let galleryToDelete = [];
-
+let categories = [];
+let activeCategory = "all-apps";
   function message(text, error = false) {
     if (!notice) return;
     notice.textContent = text;
