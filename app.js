@@ -865,6 +865,7 @@ async function handleNewApp(event) {
   loadNews();
   loadVisitCount();
   loadApps();
+  loadCategories();
   updateAdminView();
 
 })();
