@@ -766,13 +766,12 @@ async function handleNewApp(event) {
 
     renderAdminApps();
     if (allowed) {
-      await loadAdminNews();
-    } else {
-      adminNews = [];
-      renderAdminNews();
-    }
-    return allowed;
-  }
+  await loadAdminNews();
+  await loadAdminCategories();
+} else {
+  adminNews = [];
+  renderAdminNews();
+}
 
   async function login(event) {
     if (event) event.preventDefault();
