@@ -420,8 +420,7 @@ count.textContent = visibleApps.length;
     const area = $("adminApps");
     if (!area) return;
 
-    area.innerHTML = visibleApps.map(app => `
-      <div class="admin-app-row" data-id="${safeText(app.id)}">
+area.innerHTML = apps.map(app => `      <div class="admin-app-row" data-id="${safeText(app.id)}">
         <div>
           <strong>${safeText(app.name)}</strong>
           <small>الإصدار ${safeText(app.version || "1.0")}</small>
