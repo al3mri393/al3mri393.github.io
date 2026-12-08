@@ -470,7 +470,7 @@
     });
   }
 
-  function openEditor(app) {
+  async function openEditor(app) {
     editingApp = app;
     galleryToDelete = [];
 
@@ -490,6 +490,11 @@
           </label>
           <label>الإصدار
             <input id="editVersion">
+          </label>
+          <label>القسم
+            <select id="editCategory">
+              <option value="">بدون قسم</option>
+            </select>
           </label>
           <label>استبدال ملف APK (اختياري)
             <input id="editApk" type="file" accept=".apk">
@@ -518,6 +523,38 @@
     $("editName").value = app.name || "";
     $("editDescription").value = app.description || "";
     $("editVersion").value = app.version || "1.0";
+
+    const categorySelect = $("editCategory");
+    categorySelect.innerHTML = '<option value="">بدون قسم</option>';
+    $("editMessage").textContent = "";
+
+    try {
+      // جلب الأقسام مباشرة حتى تعمل قائمة التعديل حتى لو لم يوجد شريط الأقسام في الصفحة.
+      const data = await api("/api/categories");
+      categories = Array.isArray(data.categories) ? data.categories : [];
+      renderCategories();
+
+      categories
+        .filter(category =>
+          Number(category.is_active ?? 1) === 1 ||
+          String(category.id) === String(app.category_id ?? "")
+        )
+        .forEach(category => {
+          const option = document.createElement("option");
+          option.value = String(category.id);
+          option.textContent = category.name || "";
+          categorySelect.appendChild(option);
+        });
+
+      categorySelect.value = app.category_id != null
+        ? String(app.category_id)
+        : "";
+    } catch (error) {
+      console.error("Edit categories loading:", error);
+      $("editMessage").textContent =
+        "تعذر تحميل الأقسام: " + error.message;
+    }
+
     $("editApk").value = "";
     $("editCover").value = "";
     $("editIcon").value = "";
@@ -568,6 +605,7 @@
       form.append("name", $("editName").value.trim());
       form.append("description", $("editDescription").value.trim());
       form.append("version", $("editVersion").value.trim() || "1.0");
+      form.append("category_id", $("editCategory").value);
       form.append("removeGallery", JSON.stringify(galleryToDelete));
 
       const apk = $("editApk").files[0];
