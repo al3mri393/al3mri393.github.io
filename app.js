@@ -210,14 +210,13 @@ function enableImageZoom() {
   }
     if (!grid) return;
 
-    if (count) count.textContent = apps.length;
-
+count.textContent = visibleApps.length;
     if (!apps.length) {
       grid.innerHTML = '<p class="empty-state">لا توجد تطبيقات حالياً</p>';
       return;
     }
 
-    grid.innerHTML = apps.map(app => {
+    grid.innerHTML = visibleApps.map(app => {
       const cover = fileUrl(app.image_path || app.image_url);
       const icon = fileUrl(app.icon_path);
       const apk = fileUrl(app.storage_path || app.apk_url);
@@ -332,7 +331,7 @@ function enableImageZoom() {
     const area = $("adminApps");
     if (!area) return;
 
-    area.innerHTML = apps.map(app => `
+    area.innerHTML = visibleApps.map(app => `
       <div class="admin-app-row" data-id="${safeText(app.id)}">
         <div>
           <strong>${safeText(app.name)}</strong>
