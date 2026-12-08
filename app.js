@@ -187,6 +187,27 @@ function enableImageZoom() {
   }
 
   function renderApps() {
+      let visibleApps = [...apps];
+
+  if (activeCategory === "most-downloaded") {
+    visibleApps.sort((a, b) => 
+      Number(b.downloads || 0) - Number(a.downloads || 0)
+    );
+  } else if (activeCategory === "latest") {
+    visibleApps.sort((a, b) => 
+      new Date(b.created_at) - new Date(a.created_at)
+    );
+  } else if (activeCategory !== "all-apps") {
+    const selectedCategory = categories.find(
+      category => category.slug === activeCategory
+    );
+
+    visibleApps = selectedCategory
+      ? visibleApps.filter(app =>
+          Number(app.category_id) === Number(selectedCategory.id)
+        )
+      : [];
+  }
     if (!grid) return;
 
     if (count) count.textContent = apps.length;
