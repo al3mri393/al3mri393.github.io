@@ -240,7 +240,39 @@
 
         <p class="muted tiny">يُسمح بملفات APK فقط. حجم الملف يخضع لحدود الرفع المتاحة.</p>
       </form>
+<section class="categories-admin-section">
+  <h3>إدارة الأقسام</h3>
 
+  <form id="categoryForm" class="admin-form">
+    <label>اسم القسم
+      <input
+        id="categoryName"
+        type="text"
+        maxlength="50"
+        placeholder="مثال: تطبيقات التصميم"
+        required>
+    </label>
+
+    <label>معرّف القسم (Slug)
+      <input
+        id="categorySlug"
+        type="text"
+        maxlength="50"
+        placeholder="design-apps"
+        required>
+    </label>
+
+    <button
+      id="categorySubmit"
+      type="submit"
+      class="btn btn-primary full">
+      إضافة القسم
+    </button>
+  </form>
+
+  <h3>الأقسام المسجلة وترتيبها</h3>
+  <div id="adminCategories" class="admin-apps"></div>
+</section>
       <h3>التطبيقات المسجلة</h3>
       <div id="adminApps" class="admin-apps"></div>
 
