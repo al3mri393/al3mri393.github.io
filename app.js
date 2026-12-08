@@ -14,7 +14,70 @@
   let token = localStorage.getItem("al3mri_admin_token") || "";
   let editingApp = null;
   let galleryToDelete = [];
-  async function loadCategories() {async function loadAdminCategories() {
+let categories = [];
+let activeCategory = "all-apps";
+let editingCategoryId = null;
+
+async function loadCategories() {
+  const bar = $("categoriesBar");
+  if (!bar) return;
+
+  try {
+    const data = await api("/api/categories");
+    categories = Array.isArray(data.categories) ? data.categories : [];
+    renderCategories();
+  } catch (error) {
+    console.error("Categories loading:", error);
+    bar.innerHTML = "";
+  }
+}
+
+function renderCategories() {
+  const bar = $("categoriesBar");
+  if (!bar) return;
+
+  bar.innerHTML = categories.map(category => `
+    <button
+      class="category-btn ${activeCategory === category.slug ? "active" : ""}"
+      data-category="${safeText(category.slug)}">
+      ${safeText(category.name)}
+    </button>
+  `).join("");
+
+  bar.querySelectorAll(".category-btn").forEach(button => {
+    button.addEventListener("click", () => {
+      activeCategory = button.dataset.category;
+      renderCategories();
+      renderApps();
+    });
+  });
+}
+
+async function loadAdminCategories() {
+  const container = $("adminCategories");
+  if (!container) return;
+
+  try {
+    const data = await api("/api/admin/categories");
+    const adminCategories = Array.isArray(data.categories)
+      ? data.categories
+      : [];
+
+    container.innerHTML = adminCategories.map(category => `
+      <div class="admin-app-item">
+        <div>
+          <strong>${safeText(category.name)}</strong>
+          <p class="muted tiny">
+            ${safeText(category.slug)} — الترتيب: ${category.sort_order}
+          </p>
+        </div>
+      </div>
+    `).join("");
+  } catch (error) {
+    console.error("Admin categories:", error);
+    container.innerHTML = "<p class='muted'>تعذر تحميل الأقسام.</p>";
+  }
+}
   const container = $("adminCategories");
   if (!container) return;
 
