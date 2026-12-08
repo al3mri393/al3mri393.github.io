@@ -50,6 +50,7 @@ function renderCategories() {
 }
 let categories = [];
 let activeCategory = "all-apps";
+  let editingCategoryId = null;
   function message(text, error = false) {
     if (!notice) return;
     notice.textContent = text;
