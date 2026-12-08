@@ -799,8 +799,46 @@ async function handleNewApp(event) {
     }
   }
 
-  async function updateAdminView() {
-    const adminPanel = $("adminPanel");
+async function updateAdminView() {
+  const adminPanel = $("adminPanel");
+  const loginPanel = $("loginPanel");
+  const loginForm = $("loginForm");
+
+  let allowed = false;
+
+  if (token) {
+    try {
+      await api("/api/admin/apps");
+      allowed = true;
+    } catch {
+      allowed = false;
+    }
+  }
+
+  if (!allowed) {
+    token = "";
+    localStorage.removeItem("al3mri_admin_token");
+  }
+
+  if (adminPanel) adminPanel.hidden = !allowed;
+  if (loginPanel) loginPanel.hidden = allowed;
+  else if (loginForm) loginForm.hidden = allowed;
+
+  const identity = $("adminIdentity");
+  if (identity && allowed) identity.textContent = "الأدمن";
+
+  renderAdminApps();
+
+  if (allowed) {
+    await loadAdminNews();
+    await loadAdminCategories();
+  } else {
+    adminNews = [];
+    renderAdminNews();
+  }
+
+  return allowed;
+}    const adminPanel = $("adminPanel");
     const loginPanel = $("loginPanel");
     const loginForm = $("loginForm");
 
