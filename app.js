@@ -14,6 +14,40 @@
   let token = localStorage.getItem("al3mri_admin_token") || "";
   let editingApp = null;
   let galleryToDelete = [];
+  async function loadCategories() {
+  const bar = $("categoriesBar");
+  if (!bar) return;
+
+  try {
+    const data = await api("/api/categories");
+    categories = Array.isArray(data.categories) ? data.categories : [];
+    renderCategories();
+  } catch (error) {
+    console.error("Categories loading:", error);
+    bar.innerHTML = "";
+  }
+}
+
+function renderCategories() {
+  const bar = $("categoriesBar");
+  if (!bar) return;
+
+  bar.innerHTML = categories.map(category => `
+    <button
+      class="category-btn ${activeCategory === category.slug ? "active" : ""}"
+      data-category="${category.slug}">
+      ${category.name}
+    </button>
+  `).join("");
+
+  bar.querySelectorAll(".category-btn").forEach(button => {
+    button.addEventListener("click", () => {
+      activeCategory = button.dataset.category;
+      renderCategories();
+      renderApps();
+    });
+  });
+}
 let categories = [];
 let activeCategory = "all-apps";
   function message(text, error = false) {
