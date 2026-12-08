@@ -14,7 +14,32 @@
   let token = localStorage.getItem("al3mri_admin_token") || "";
   let editingApp = null;
   let galleryToDelete = [];
-  async function loadCategories() {
+  async function loadCategories() {async function loadAdminCategories() {
+  const container = $("adminCategories");
+  if (!container) return;
+
+  try {
+    const data = await api("/api/admin/categories");
+    const adminCategories = Array.isArray(data.categories)
+      ? data.categories
+      : [];
+
+    container.innerHTML = adminCategories.map(category => `
+      <div class="admin-app-item">
+        <div>
+          <strong>${escapeHtml(category.name)}</strong>
+          <p class="muted tiny">
+            ${escapeHtml(category.slug)} — الترتيب: ${category.sort_order}
+          </p>
+        </div>
+      </div>
+    `).join("");
+
+  } catch (error) {
+    console.error("Admin categories:", error);
+    container.innerHTML = "<p class='muted'>تعذر تحميل الأقسام.</p>";
+  }
+}
   const bar = $("categoriesBar");
   if (!bar) return;
 
